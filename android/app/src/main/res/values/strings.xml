@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">DKC2Recomp</string>
-    <string name="rom_required">Selecione a ROM do jogo (DKC2 USA v1.0) para jogar</string>
-    <string name="rom_ready">ROM selecionada. Iniciando…</string>
-    <string name="rom_invalid">Arquivo muito pequeno para ser uma ROM de SNES</string>
-    <string name="rom_replace_failed">Não foi possível substituir a ROM anterior</string>
-    <string name="no_file_picker">Nenhum seletor de arquivos disponível</string>
+    <string name="app_name">Donkey Kong Country 2</string>
+    <string name="rom_required">Select the game ROM (DKC2 USA v1.0) to play</string>
+    <string name="rom_ready">ROM selected. Starting…</string>
+    <string name="rom_invalid">File is too small to be a SNES ROM</string>
+    <string name="rom_replace_failed">Could not replace the previous ROM</string>
+    <string name="no_file_picker">No file picker available</string>
 </resources>

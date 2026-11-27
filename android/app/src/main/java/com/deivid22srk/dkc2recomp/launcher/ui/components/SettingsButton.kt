@@ -51,7 +51,7 @@ fun SettingsButton(onClick: () -> Unit) {
             onClick()
         },
         interactionSource = interaction,
-        modifier = Modifier.size(48.dp)
+        modifier = Modifier.focusHighlight(androidx.compose.foundation.shape.CircleShape).size(48.dp)
     ) {
         Icon(
             imageVector = Icons.Filled.Settings,

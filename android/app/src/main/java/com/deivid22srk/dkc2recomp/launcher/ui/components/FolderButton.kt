@@ -47,6 +47,7 @@ fun FolderButton(
             disabledContentColor = Color.White.copy(alpha = 0.30f)
         ),
         modifier = modifier
+            .focusHighlight(RoundedCornerShape(14.dp))
             .heightIn(min = 48.dp)
             .graphicsLayer {
                 alpha = entrance.value

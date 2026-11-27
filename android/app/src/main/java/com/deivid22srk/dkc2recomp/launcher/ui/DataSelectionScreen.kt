@@ -152,6 +152,9 @@ fun DataSelectionScreen(
 ) {
     val config = PortBranding.config
     var creditsOpen by remember { mutableStateOf(false) }
+    // Controller / Android TV: start with the primary button selected.
+    val primaryFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    com.deivid22srk.dkc2recomp.launcher.ui.components.RequestInitialFocus(primaryFocus)
 
     BoxWithConstraints(
         Modifier
@@ -177,7 +180,8 @@ fun DataSelectionScreen(
                 onSelectData = onSelectData,
                 onSelectFolder = onSelectFolder,
                 onOpenCredits = { creditsOpen = true },
-                onOpenSettings = onOpenSettings
+                onOpenSettings = onOpenSettings,
+                primaryFocus = primaryFocus
             )
         } else {
             PortraitContent(
@@ -187,7 +191,8 @@ fun DataSelectionScreen(
                 onSelectData = onSelectData,
                 onSelectFolder = onSelectFolder,
                 onOpenCredits = { creditsOpen = true },
-                onOpenSettings = onOpenSettings
+                onOpenSettings = onOpenSettings,
+                primaryFocus = primaryFocus
             )
         }
 
@@ -213,6 +218,7 @@ private fun PortraitContent(
     onSelectFolder: () -> Unit,
     onOpenCredits: () -> Unit,
     onOpenSettings: () -> Unit,
+    primaryFocus: androidx.compose.ui.focus.FocusRequester,
 ) {
     Box(
         Modifier
@@ -242,7 +248,8 @@ private fun PortraitContent(
                 compact = compact,
                 reduceMotion = reduceMotion,
                 onClick = onSelectData,
-                modifier = Modifier.widthIn(max = 420.dp)
+                modifier = Modifier.widthIn(max = 420.dp),
+                focusRequester = primaryFocus
             )
 
             FolderButton(
@@ -282,6 +289,7 @@ private fun WideContent(
     onSelectFolder: () -> Unit,
     onOpenCredits: () -> Unit,
     onOpenSettings: () -> Unit,
+    primaryFocus: androidx.compose.ui.focus.FocusRequester,
 ) {
     val config = PortBranding.config
 
@@ -336,7 +344,8 @@ private fun WideContent(
                     compact = compact,
                     reduceMotion = reduceMotion,
                     onClick = onSelectData,
-                    modifier = Modifier.widthIn(max = 420.dp)
+                    modifier = Modifier.widthIn(max = 420.dp),
+                    focusRequester = primaryFocus
                 )
 
                 FolderButton(

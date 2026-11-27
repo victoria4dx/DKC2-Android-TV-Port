@@ -5,7 +5,6 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -28,8 +27,9 @@ import org.libsdl.app.SDLActivity;
  *    libdkc2.so, so {@link #getLibraries()} overrides the SDL2 default);
  *  - hand the ROM path chosen through the system file picker to SDL_main
  *    (which skips its ImGui launcher when a ROM argument is present);
- *  - attach the on-screen touch controls, which drive an SDL virtual
- *    gamepad inside the native library.
+ *  - no on-screen touch controls: this build is meant to be played with a
+ *    physical Bluetooth/USB gamepad (e.g. 8BitDo SN30 Pro), which SDL's
+ *    Android controller stack picks up directly as player 1.
  */
 public class MainActivity extends SDLActivity {
 
@@ -65,7 +65,6 @@ public class MainActivity extends SDLActivity {
         if (!romFile.isFile() || romFile.length() == 0) {
             requestRomPick();
         }
-        attachTouchOverlay();
         // SDLActivity.onCreate unconditionally queues setWindowStyle(false)
         // on this looper, which clears the theme's FLAG_FULLSCREEN after our
         // onCreate returns. Posting keeps FIFO order so this runs AFTER that
@@ -109,11 +108,33 @@ public class MainActivity extends SDLActivity {
         }
         if (Build.VERSION.SDK_INT >= 28 /* Android 9 */) {
             // Draw into the camera-cutout area in landscape (short edges);
-            // the game letterboxes inside, the touch overlay stays usable.
+            // the game letterboxes inside.
             WindowManager.LayoutParams attributes = window.getAttributes();
             attributes.layoutInDisplayCutoutMode = WindowManager.LayoutParams
                     .LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             window.setAttributes(attributes);
+        }
+    }
+
+    /** Set by {@link #quitGame()}: end the process once SDL has shut down. */
+    private static volatile boolean quitRequested = false;
+
+    /**
+     * JNI (runner/sdl_main.c, pause menu "Quit Game"): close the app
+     * entirely. finishAndRemoveTask() closes this activity AND the launcher
+     * below it in the same task, so the user lands on the Android TV home
+     * screen; onDestroy then ends the process for a clean next start.
+     */
+    public void quitGame() {
+        quitRequested = true;
+        runOnUiThread(this::finishAndRemoveTask);
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy(); // SDLActivity: stops and joins the SDL thread
+        if (quitRequested) {
+            System.exit(0);
         }
     }
 
@@ -132,19 +153,6 @@ public class MainActivity extends SDLActivity {
     protected void onResume() {
         super.onResume();
         applyImmersiveMode();
-    }
-
-    private void attachTouchOverlay() {
-        ViewGroup layout = (ViewGroup) SDLActivity.getContentView();
-        if (layout == null) return;
-        TouchControlsView overlay =
-                new TouchControlsView(this, (button, pressed) ->
-                        nativeVirtualPadButton(button, pressed),
-                        this::requestRomPick);
-        ViewGroup.LayoutParams params = new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT);
-        layout.addView(overlay, params);
     }
 
     private void requestRomPick() {
@@ -220,8 +228,4 @@ public class MainActivity extends SDLActivity {
             return false;
         }
     }
-
-    /** JNI: logical button indexes match runner/android_virtualpad.h. */
-    public static native void nativeVirtualPadButton(int button,
-                                                     boolean pressed);
 }

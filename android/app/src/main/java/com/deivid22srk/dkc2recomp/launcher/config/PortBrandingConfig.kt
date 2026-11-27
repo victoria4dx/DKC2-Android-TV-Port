@@ -48,7 +48,7 @@ enum class ParticleType { DUST, EMBERS, SPARKS, MIST, NONE }
  * "telegram" ou "project" (qualquer outro valor usa um ícone de link neutro).
  */
 data class PortLink(
-    /** Nome do destino (ex.: "Canal no YouTube"). */
+    /** Nome do destino (ex.: "YouTube channel"). */
     val label: String,
     /** Linha de detalhe abaixo do nome (ex.: "@hail-games1"). */
     val description: String,
@@ -292,36 +292,36 @@ object PortBranding {
         showTechChip = true,
 
         // ---- Textos -------------------------------------------------------
-        labelSelectData = "Selecionar ROM",
-        labelStartGame = "Iniciar Jogo",
-        labelSelectFolder = "Escolher Pasta de ROMs",
-        labelValidating = "Verificando ROM…",
-        labelIdle = "Nenhuma ROM selecionada",
-        labelIdleHint = "Toque em Selecionar ROM e escolha o arquivo do jogo (DKC2 USA v1.0) ou uma pasta para varrer. Nada é procurado automaticamente.",
-        labelNotFound = "ROM não reconhecida",
-        labelNotFoundHint = "Use o dump suportado: DKC2 - Diddy's Kong Quest USA v1.0 (arquivo .sfc ou .smc, 4 MiB)",
-        labelFound = "ROM verificada",
-        labelFoundFile = "Pronto para iniciar: %s",
-        labelPermissionError = "Permissão negada",
-        labelClose = "Fechar",
-        labelToggleParticles = "Partículas ambiente",
-        labelToggleMotion = "Reduzir movimento",
+        labelSelectData = "Select ROM",
+        labelStartGame = "Start Game",
+        labelSelectFolder = "Choose ROM Folder",
+        labelValidating = "Verifying ROM…",
+        labelIdle = "No ROM selected",
+        labelIdleHint = "Choose Select ROM and pick the game file (DKC2 USA v1.0), or a folder to scan. Nothing is searched automatically.",
+        labelNotFound = "ROM not recognized",
+        labelNotFoundHint = "Use the supported dump: DKC2 - Diddy's Kong Quest USA v1.0 (.sfc or .smc file, 4 MiB)",
+        labelFound = "ROM verified",
+        labelFoundFile = "Ready to start: %s",
+        labelPermissionError = "Permission denied",
+        labelClose = "Close",
+        labelToggleParticles = "Ambient particles",
+        labelToggleMotion = "Reduce motion",
 
         // ---- Tela de configurações ----------------------------------------
-        labelSettingsTitle = "Configurações",
-        labelSettingsSubtitle = "Só o que o motor realmente lê — sem opção decorativa",
-        labelSettingsFooter = "Vídeo, áudio e controles são gravados em launcher.cfg e lidos pelo motor nativo a cada partida (mesma fonte das opções do projeto base). Efeitos da tela inicial valem na hora. " +
-            "O jogo em si também tem ajustes próprios no menu de opções.",
-        labelClearSelection = "Apagar ROM e seleção salvas",
+        labelSettingsTitle = "Settings",
+        labelSettingsSubtitle = "Only options the engine actually reads — nothing decorative",
+        labelSettingsFooter = "Video, audio and controls are saved to launcher.cfg and read by the native engine every time the game starts (the same source as the base project's options). Home screen effects apply immediately. " +
+            "The game itself also has its own settings in the pause menu (L+R).",
+        labelClearSelection = "Delete saved ROM and selection",
 
         // ---- Créditos / links do portador ----------------------------------
-        portedByLabel = "Portado por Hailgames",
+        portedByLabel = "Ported by Hailgames",
         creditsTitle = "Hailgames",
-        creditsSubtitle = "Ports Android · DKC2Recomp",
-        creditsFooter = "Recompilação estática nativa do DKC2 para Android. ROM vendida separadamente; este app não distribui o jogo.",
+        creditsSubtitle = "Android ports · DKC2Recomp",
+        creditsFooter = "Native static recompilation of DKC2 for Android. ROM sold separately; this app does not distribute the game.",
         links = listOf(
             PortLink(
-                label = "Canal no YouTube",
+                label = "YouTube channel",
                 description = "@hail-games1",
                 url = "https://youtube.com/@hail-games1?si=rREmvIBB6s98N-2m",
                 iconKey = "youtube",
@@ -329,7 +329,7 @@ object PortBranding {
             ),
             PortLink(
                 label = "GitHub",
-                description = "deivid22srk · todos os repositórios",
+                description = "deivid22srk · all repositories",
                 url = "https://github.com/deivid22srk?tab=repositories",
                 iconKey = "github",
                 tint = Color(0xFFE8EAF2)
@@ -342,7 +342,7 @@ object PortBranding {
                 tint = Color(0xFF41B3E3)
             ),
             PortLink(
-                label = "Projeto base deste Port",
+                label = "Base project of this port",
                 description = "DKC2Recomp · mstan",
                 url = "https://github.com/mstan/DKC2Recomp",
                 iconKey = "project",
@@ -351,11 +351,11 @@ object PortBranding {
         ),
 
         // ---- Acessibilidade ------------------------------------------------
-        contentDescPlay = "Iniciar",
-        contentDescSettings = "Abrir configurações",
-        contentDescFolder = "Escolher outra pasta de ROMs",
-        contentDescBackground = "Arte de fundo do port",
-        contentDescBack = "Voltar para a tela inicial",
-        contentDescCredits = "Abrir links do portador",
+        contentDescPlay = "Start",
+        contentDescSettings = "Open settings",
+        contentDescFolder = "Choose another ROM folder",
+        contentDescBackground = "Port background art",
+        contentDescBack = "Back to the home screen",
+        contentDescCredits = "Open the porter's links",
     )
 }

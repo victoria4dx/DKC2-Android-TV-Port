@@ -29,6 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -61,6 +63,7 @@ fun PrimarySelectButton(
     reduceMotion: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    focusRequester: FocusRequester? = null,
 ) {
     val config = PortBranding.config
     val haptics = LocalHapticFeedback.current
@@ -101,6 +104,8 @@ fun PrimarySelectButton(
             disabledContentColor = Color.White.copy(alpha = 0.65f)
         ),
         modifier = modifier
+            .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+            .focusHighlight(shape)
             .fillMaxWidth()
             .heightIn(min = if (compact) 54.dp else 62.dp)
             .graphicsLayer {

@@ -10,6 +10,9 @@
  */
 package com.deivid22srk.dkc2recomp.launcher.ui.settings
 
+import androidx.compose.ui.focus.focusRequester
+import com.deivid22srk.dkc2recomp.launcher.ui.components.focusHighlight
+
 import android.provider.Settings
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -163,7 +166,15 @@ fun SettingsScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp, vertical = 6.dp)
             ) {
-                IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+                val backFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+                com.deivid22srk.dkc2recomp.launcher.ui.components.RequestInitialFocus(backFocus)
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier
+                        .focusRequester(backFocus)
+                        .focusHighlight(CircleShape)
+                        .size(48.dp)
+                ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = config.contentDescBack,
@@ -198,31 +209,33 @@ fun SettingsScreen(
                 Spacer(Modifier.height(10.dp))
 
                 // ============================ VÍDEO ==========================
-                SettingsSection(title = "Vídeo", icon = Icons.Filled.Tune, accent = accent) {
-                    SettingLabel("Proporção")
+                SettingsSection(title = "Video", icon = Icons.Filled.Tune, accent = accent) {
+                    SettingLabel("Aspect ratio")
                     Spacer(Modifier.height(8.dp))
                     AspectRatioPreview(ratio = aspect.ratio, label = aspect.label, accent = accent)
                     Spacer(Modifier.height(12.dp))
                     ChoiceChipsRow(
                         options = AspectOption.entries.toList(),
                         selected = aspect,
-                        accent = accent
+                        accent = accent,
+                        label = { it.label },
                     ) { option ->
                         onSettingsChange { it.copy(aspectIndex = option.index) }
                     }
                     SettingHint(
-                        "16:10 e 16:9 ampliam o quadro com a política de borda abaixo; " +
-                            "o jogo autoral permanece 4:3."
+                        "16:10 and 16:9 widen the frame using the edge policy below; " +
+                            "the authored game remains 4:3."
                     )
 
                     if (aspect != AspectOption.NATIVE) {
                         Spacer(Modifier.height(16.dp))
-                        SettingLabel("Borda no modo largo")
+                        SettingLabel("Widescreen edge")
                         Spacer(Modifier.height(10.dp))
                         ChoiceChipsRow(
                             options = EdgeOption.entries.toList(),
                             selected = edge,
-                            accent = accent
+                            accent = accent,
+                            label = { it.label },
                         ) { option ->
                             onSettingsChange { it.copy(edgePolicy = option.index) }
                         }
@@ -230,12 +243,13 @@ fun SettingsScreen(
                     }
 
                     Spacer(Modifier.height(16.dp))
-                    SettingLabel("Modelo de vídeo")
+                    SettingLabel("Screen model")
                     Spacer(Modifier.height(10.dp))
                     ChoiceChipsRow(
                         options = ScreenFilterOption.entries.toList(),
                         selected = screenFilter,
-                        accent = accent
+                        accent = accent,
+                        label = { it.label },
                     ) { option ->
                         onSettingsChange { it.copy(screenKind = option.index) }
                     }
@@ -247,7 +261,8 @@ fun SettingsScreen(
                     ChoiceChipsRow(
                         options = UpscalerOption.entries.toList(),
                         selected = upscaler,
-                        accent = accent
+                        accent = accent,
+                        label = { it.label },
                     ) { option ->
                         onSettingsChange { it.copy(upscaler = option.index) }
                     }
@@ -259,27 +274,28 @@ fun SettingsScreen(
                 // ================== RECONSTRUCT (EXPERIMENTO) ================
                 if (upscaler == UpscalerOption.RECONSTRUCT) {
                     SettingsSection(
-                        title = "Reconstruct — experimento",
+                        title = "Reconstruct — experimental",
                         icon = Icons.Filled.Texture,
                         accent = accent
                     ) {
-                        SettingLabel("Estágios de reconstrução")
+                        SettingLabel("Reconstruction stages")
                         Spacer(Modifier.height(10.dp))
                         ChoiceChipsRow(
                             options = ReconstructModeOption.entries.toList(),
                             selected = ReconstructModeOption.fromIndex(settings.reconstructMode),
-                            accent = accent
+                            accent = accent,
+                            label = { it.label },
                         ) { option ->
                             onSettingsChange { it.copy(reconstructMode = option.index) }
                         }
                         SettingHint(
-                            "Cada estágio decodifica mais informação do dither do SNES " +
-                                "(rótulos idênticos aos do motor)."
+                            "Each stage decodes more of the SNES dither information " +
+                                "(same labels as the engine)."
                         )
 
                         Spacer(Modifier.height(16.dp))
                         SliderRow(
-                            label = "Força das bordas",
+                            label = "Edge strength",
                             valueText = "${settings.reconstructStrength}%",
                             value = settings.reconstructStrength.toFloat(),
                             valueRange = 0f..100f,
@@ -291,7 +307,7 @@ fun SettingsScreen(
 
                         Spacer(Modifier.height(12.dp))
                         SliderRow(
-                            label = "Suavidade",
+                            label = "Softness",
                             valueText = "${settings.reconstructSoftness}%",
                             value = settings.reconstructSoftness.toFloat(),
                             valueRange = 0f..100f,
@@ -303,7 +319,7 @@ fun SettingsScreen(
 
                         Spacer(Modifier.height(12.dp))
                         SliderRow(
-                            label = "Sombreamento",
+                            label = "Shading",
                             valueText = "${settings.reconstructShading}%",
                             value = settings.reconstructShading.toFloat(),
                             valueRange = 0f..100f,
@@ -317,10 +333,10 @@ fun SettingsScreen(
                 }
 
                 // =========================== ÁUDIO ===========================
-                SettingsSection(title = "Áudio", icon = Icons.Filled.VolumeUp, accent = accent) {
+                SettingsSection(title = "Audio", icon = Icons.Filled.VolumeUp, accent = accent) {
                     ToggleRow(
-                        label = "Ativar áudio",
-                        subtitle = "Liga ou desliga toda a saída de som do motor",
+                        label = "Enable audio",
+                        subtitle = "Turns all of the engine's sound output on or off",
                         checked = settings.enableAudio,
                         accent = accent
                     ) { checked ->
@@ -344,11 +360,10 @@ fun SettingsScreen(
                 Spacer(Modifier.height(14.dp))
 
                 // ========================= CONTROLES =========================
-                SettingsSection(title = "Controles", icon = Icons.Filled.Gamepad, accent = accent) {
+                SettingsSection(title = "Controls", icon = Icons.Filled.Gamepad, accent = accent) {
                     SliderRow(
-                        label = "Zona morta dos analógicos",
-                        subtitle = "Vale para o gamepad virtual (jogador 1) e para um " +
-                            "controle Bluetooth (jogadores 1 e 2)",
+                        label = "Analog stick deadzone",
+                        subtitle = "Applies to Bluetooth/USB controllers (players 1 and 2)",
                         valueText = "${settings.deadzone}%",
                         value = settings.deadzone.toFloat(),
                         valueRange = 0f..100f,
@@ -362,10 +377,10 @@ fun SettingsScreen(
                 Spacer(Modifier.height(14.dp))
 
                 // =========================== EFEITOS =========================
-                SettingsSection(title = "Efeitos da tela inicial", icon = Icons.Filled.AutoAwesome, accent = accent) {
+                SettingsSection(title = "Home screen effects", icon = Icons.Filled.AutoAwesome, accent = accent) {
                     ToggleRow(
                         label = config.labelToggleParticles,
-                        subtitle = "Partículas ambiente da cena principal",
+                        subtitle = "Ambient particles in the main scene",
                         checked = settings.particlesEnabled,
                         accent = accent
                     ) { checked ->
@@ -375,7 +390,7 @@ fun SettingsScreen(
                     Spacer(Modifier.height(12.dp))
                     ToggleRow(
                         label = config.labelToggleMotion,
-                        subtitle = "Desativa parallax, pulso e entradas animadas",
+                        subtitle = "Disables parallax, pulsing and animated entrances",
                         checked = settings.reduceMotionOverride,
                         accent = accent
                     ) { checked ->
@@ -386,12 +401,12 @@ fun SettingsScreen(
                 Spacer(Modifier.height(14.dp))
 
                 // ======================== DADOS DO JOGO ======================
-                SettingsSection(title = "Dados do jogo", icon = Icons.Filled.FolderOpen, accent = accent) {
+                SettingsSection(title = "Game data", icon = Icons.Filled.FolderOpen, accent = accent) {
                     SelectionSummary(selectionState, accent)
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = "Arquivos aceitos: dumps .sfc/.smc/.fig/.swc — o motor " +
-                            "só inicia com o DKC2 USA v1.0 exato (verificação de SHA-256).",
+                        text = "Accepted files: .sfc/.smc/.fig/.swc dumps — the engine " +
+                            "only starts with the exact DKC2 USA v1.0 (SHA-256 check).",
                         color = Color.White.copy(alpha = 0.42f),
                         fontSize = 10.5.sp,
                         lineHeight = 14.sp,
@@ -507,6 +522,7 @@ private fun <T> ChoiceChipsRow(
             Box(
                 modifier = Modifier
                     .heightIn(min = 48.dp)
+                    .focusHighlight(RoundedCornerShape(14.dp))
                     .clip(RoundedCornerShape(14.dp))
                     .background(
                         if (isSelected) accent.copy(alpha = 0.95f)
@@ -568,6 +584,7 @@ private fun ToggleRow(
         Switch(
             checked = checked,
             onCheckedChange = onChange,
+            modifier = Modifier.focusHighlight(RoundedCornerShape(50)),
             colors = SwitchDefaults.colors(
                 checkedTrackColor = accent,
                 checkedThumbColor = Color(0xFF0B0B12)
@@ -617,6 +634,7 @@ private fun SliderRow(
             )
         }
         Slider(
+            modifier = Modifier.focusHighlight(RoundedCornerShape(12.dp)),
             value = value,
             onValueChange = { if (enabled) onChange(it) },
             valueRange = valueRange,
@@ -697,11 +715,11 @@ private fun AspectRatioPreview(ratio: Float, label: String, accent: Color) {
 @Composable
 private fun SelectionSummary(state: DataSelectionUiState, accent: Color) {
     val (label, color) = when (val phase = state.phase) {
-        is DataPhase.Found -> "ROM verificada · ${phase.fileName}" to Color(0xFF4ADE80)
-        is DataPhase.Validating -> "Validando…" to accent
-        is DataPhase.NotFound -> "A seleção salva não contém a ROM suportada." to Color(0xFFFF6B6B)
-        is DataPhase.PermissionError -> "Permissão de leitura revogada." to Color(0xFFFF6B6B)
-        is DataPhase.Idle -> "Nenhuma ROM salva." to Color.White.copy(alpha = 0.55f)
+        is DataPhase.Found -> "ROM verified · ${phase.fileName}" to Color(0xFF4ADE80)
+        is DataPhase.Validating -> "Validating…" to accent
+        is DataPhase.NotFound -> "The saved selection does not contain the supported ROM." to Color(0xFFFF6B6B)
+        is DataPhase.PermissionError -> "Read permission revoked." to Color(0xFFFF6B6B)
+        is DataPhase.Idle -> "No ROM saved." to Color.White.copy(alpha = 0.55f)
     }
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -730,6 +748,7 @@ private fun DangerButton(label: String, enabled: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
+            .focusHighlight(RoundedCornerShape(14.dp), red)
             .clip(RoundedCornerShape(14.dp))
             .background(red.copy(alpha = if (enabled) 0.10f else 0.05f))
             .border(

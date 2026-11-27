@@ -18,16 +18,19 @@ android {
         applicationId = "com.deivid22srk.dkc2recomp"
         minSdk = 26
         targetSdk = 34
-        versionCode = 6
-        versionName = "0.0.10-android"
+        versionCode = 7
+        versionName = "1.0.0"
         ndk {
-            abiFilters += listOf("arm64-v8a")
+            // Universal APK: 64-bit ARM plus 32-bit ARM (older / 32-bit-only
+            // Android TV boxes such as the onn 4K Pro). Each device loads its own.
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
         }
         externalNativeBuild {
             cmake {
                 arguments += listOf(
                     "-DCMAKE_BUILD_TYPE=Release",
                     "-DANDROID_STL=c++_static",
+                    "-DCMAKE_POLICY_VERSION_MINIMUM=3.5",
                 )
             }
         }
@@ -36,7 +39,7 @@ android {
     externalNativeBuild {
         cmake {
             path = file("../CMakeLists.txt")
-            version = "3.31.6"
+            version = "3.31.6+"
         }
     }
 
@@ -73,6 +76,15 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    // Output file name (debug/ and release/ folders).
+    applicationVariants.all {
+        outputs.all {
+            (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl)
+                .outputFileName =
+                    "DKC2-Android-TV-Port_arm64-v8a_armeabi-v7a_v${defaultConfig.versionName}.apk"
+        }
     }
 
     lint {

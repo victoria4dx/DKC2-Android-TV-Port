@@ -31,6 +31,7 @@
 
 #ifdef __ANDROID__
 #include "android_virtualpad.h"
+#include <jni.h>
 #endif
 
 #include <errno.h>
@@ -119,6 +120,8 @@ typedef struct SdlHost {
 typedef struct SdlControls {
   uint32_t controller;
   uint32_t host_actions;
+  /* Controller hotkeys that bypass the assist-tools gate (L3/R3 states). */
+  uint32_t platform_actions;
 } SdlControls;
 
 typedef enum SdlSpeedMode {
@@ -178,6 +181,23 @@ static bool WriteFramePpm(const char *path, const uint8_t *pixels) {
   return ok;
 }
 
+#ifdef __ANDROID__
+static void RequestAndroidAppQuit(void) {
+  JNIEnv *env = (JNIEnv *)SDL_AndroidGetJNIEnv();
+  jobject activity = (jobject)SDL_AndroidGetActivity();
+  if (!env || !activity) return;
+  jclass cls = (*env)->GetObjectClass(env, activity);
+  jmethodID quit = cls ? (*env)->GetMethodID(env, cls, "quitGame", "()V")
+                       : NULL;
+  if (quit) {
+    (*env)->CallVoidMethod(env, activity, quit);
+  }
+  if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
+  if (cls) (*env)->DeleteLocalRef(env, cls);
+  (*env)->DeleteLocalRef(env, activity);
+}
+#endif
+
 static void CloseControllers(SdlHost *host) {
   for (int i = 0; i < kMaximumControllers; i++) {
     if (host->controllers[i]) SDL_GameControllerClose(host->controllers[i]);
@@ -185,29 +205,50 @@ static void CloseControllers(SdlHost *host) {
   }
 }
 
+#ifdef __ANDROID__
+/* True when SDL's mapping for this device has an analog left stick. Android
+ * TV boxes expose their remotes ("virtual-remote", "virtual-search", the
+ * remote's keyboard) as game controllers with only a D-pad and a couple of
+ * buttons; a real pad such as the 8BitDo SN30 Pro always maps leftx. */
+static bool IsFullGamepad(int device) {
+  char *mapping = SDL_GameControllerMappingForDeviceIndex(device);
+  bool full = mapping && SDL_strstr(mapping, "leftx:") != NULL;
+  if (mapping) SDL_free(mapping);
+  return full;
+}
+#endif
+
 static void RefreshControllers(SdlHost *host) {
   CloseControllers(host);
   int opened = 0;
 #ifdef __ANDROID__
-  /* Open the virtual touch pad first so an OEM joystick occupying device
-   * index 0 can never push it out of the kMaximumControllers window. */
-  int virtual_index = Dkc2AndroidVirtualPadDeviceIndex();
-  if (virtual_index >= 0 && virtual_index < SDL_NumJoysticks() &&
-      SDL_IsGameController(virtual_index)) {
-    SDL_GameController *controller = SDL_GameControllerOpen(virtual_index);
-    if (controller) host->controllers[opened++] = controller;
+  /* Pass 0 opens real gamepads first so TV remotes can never take the
+   * player 1/2 slots. Pass 1 falls back to D-pad-only devices only when no
+   * real gamepad is connected (e.g. a stickless SNES-style pad). */
+  for (int pass = 0; pass < 2 && opened < kMaximumControllers; pass++) {
+    if (pass == 1 && opened > 0) break;
+    for (int device = 0;
+         device < SDL_NumJoysticks() && opened < kMaximumControllers;
+         device++) {
+      if (!SDL_IsGameController(device)) continue;
+      if (IsFullGamepad(device) != (pass == 0)) continue;
+      SDL_GameController *controller = SDL_GameControllerOpen(device);
+      if (controller) {
+        SDL_Log("controller slot %d: %s", opened,
+                SDL_GameControllerName(controller));
+        host->controllers[opened++] = controller;
+      }
+    }
   }
-#endif
+#else
   for (int device = 0;
        device < SDL_NumJoysticks() && opened < kMaximumControllers;
        device++) {
-#ifdef __ANDROID__
-    if (device == virtual_index) continue;
-#endif
     if (!SDL_IsGameController(device)) continue;
     SDL_GameController *controller = SDL_GameControllerOpen(device);
     if (controller) host->controllers[opened++] = controller;
   }
+#endif
 }
 
 static void PumpEvents(SdlHost *host) {
@@ -344,12 +385,31 @@ static SdlControls ReadControls(SdlHost *host) {
   bool menu_chord =
       (menu_buttons & (kDkc2GamepadStart | kDkc2GamepadBack)) ==
       (kDkc2GamepadStart | kDkc2GamepadBack);
+#ifdef __ANDROID__
+  /* Controller build hotkeys (8BitDo SN30 Pro and similar):
+   *   L+R         toggle the pause/config overlay
+   *   Guide/Home  toggle the overlay (when Android passes it through)
+   *   L3 / R3     load / save state in the overlay's selected slot
+   * Android TV keeps the pad's Home button for the system, so L+R is the
+   * reliable menu combo. */
+  const uint32_t shoulders =
+      kDkc2GamepadLeftShoulder | kDkc2GamepadRightShoulder;
+  if ((menu_buttons & shoulders) == shoulders) menu_chord = true;
+  if (menu_buttons & kDkc2GamepadGuide) menu_chord = true;
+  if (!Dkc2DesktopOverlayIsOpen(host->overlay)) {
+    if (menu_buttons & kDkc2GamepadLeftStick)
+      controls.platform_actions |= kDkc2HostLoadState;
+    if (menu_buttons & kDkc2GamepadRightStick)
+      controls.platform_actions |= kDkc2HostSaveState;
+  }
+#endif
   if (menu_chord && !host->menu_chord_previous)
     Dkc2DesktopOverlayToggle(host->overlay);
   host->menu_chord_previous = menu_chord;
   if (Dkc2DesktopOverlayIsOpen(host->overlay)) {
     controls.controller = 0;
     controls.host_actions = 0;
+    controls.platform_actions = 0;
   }
   return controls;
 }
@@ -783,6 +843,17 @@ static int RunGame(const char *rom_path,
     ShowError("Unable to initialize the selected screen-color filter");
     return 4;
   }
+#ifdef __ANDROID__
+  /* Physical-controller build (8BitDo SN30 Pro and other SNES-style pads).
+   * Map face buttons by POSITION, never by printed label: the bindings
+   * below treat the bottom/right/left/top buttons as SNES B/A/Y/X, which
+   * is exactly the SNES/SN30 layout. Without this, SDL swaps A/B and X/Y
+   * on pads it recognises as Nintendo-style (Switch mode), scrambling
+   * jump/roll and team-up/throw. */
+  SDL_SetHint(SDL_HINT_GAMECONTROLLER_USE_BUTTON_LABELS, "0");
+  /* Keep reading the pad while Android briefly reports focus changes. */
+  SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+#endif
   if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER |
                SDL_INIT_TIMER) != 0) {
     free(rom);
@@ -797,9 +868,9 @@ static int RunGame(const char *rom_path,
    * destroys/recreates the EGL surface. Re-declare the landscape lock
    * through SDL's own hint so the Java glue requests sensorLandscape. */
   SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
-  /* The touch overlay drives a virtual SDL gamepad, so it must exist before
-   * the input scan sees devices. Physical gamepads keep hotplugging in. */
-  Dkc2AndroidVirtualPadInit();
+  /* No touch overlay in this build, so no virtual SDL gamepad either: the
+   * first physical Bluetooth/USB controller takes slot 0 (player 1 and the
+   * in-game menu) instead of being pushed to player 2 behind it. */
 #endif
   char video_error[256] = {0};
   if (!Dkc2SdlPresenterInit(
@@ -1048,6 +1119,7 @@ static int RunGame(const char *rom_path,
     }
 #endif
     SdlControls controls = ReadControls(&host);
+    platform_host_actions |= controls.platform_actions;
     if (test_overlay_requested && !test_overlay_completed &&
         host_frame >= 30) {
       if (test_overlay_ticks == 0) {
@@ -1064,6 +1136,13 @@ static int RunGame(const char *rom_path,
     uint32_t overlay_actions =
         Dkc2DesktopOverlayTakeActions(host.overlay);
     if (overlay_actions & kDkc2OverlayActionQuit) {
+#ifdef __ANDROID__
+      /* "Quit Game": close the whole app (launcher included) and return to
+       * the Android TV home screen instead of dropping back to the
+       * launcher. MainActivity.quitGame() removes the task on the UI thread;
+       * this loop then ends normally so SDL shuts down cleanly. */
+      RequestAndroidAppQuit();
+#endif
       host.running = false;
       break;
     }
@@ -1113,6 +1192,12 @@ static int RunGame(const char *rom_path,
                            : DKC2_PRODUCT_TITLE " - Slot %d save failed",
                      slot + 1);
       Dkc2SdlPresenterSetTitle(&host.presenter, status);
+#ifdef __ANDROID__
+      (void)snprintf(status, sizeof status,
+                     saved ? "State saved (slot %d)" : "Save failed (slot %d)",
+                     slot + 1);
+      SDL_AndroidShowToast(status, 0, -1, 0, 0);
+#endif
     }
     if (pressed_state_actions & kDkc2HostLoadState) {
       int slot = Dkc2DesktopOverlaySelectedSlot(host.overlay);
@@ -1139,12 +1224,22 @@ static int RunGame(const char *rom_path,
         Dkc2DrawPpuFrame();
         if (test_save_load_requested && test_load_injected)
           test_load_completed = true;
+#ifdef __ANDROID__
+        (void)snprintf(status, sizeof status, "State loaded (slot %d)",
+                       slot + 1);
+        SDL_AndroidShowToast(status, 0, -1, 0, 0);
+#endif
       } else {
         char status[80];
         (void)snprintf(status, sizeof status,
                        "Slot %d could not be loaded.", slot + 1);
         Dkc2DesktopOverlaySetStatus(
             host.overlay, status, false);
+#ifdef __ANDROID__
+        (void)snprintf(status, sizeof status, "No saved state in slot %d",
+                       slot + 1);
+        SDL_AndroidShowToast(status, 0, -1, 0, 0);
+#endif
       }
     }
     if (test_fast_forward_requested && !test_fast_forward_completed &&

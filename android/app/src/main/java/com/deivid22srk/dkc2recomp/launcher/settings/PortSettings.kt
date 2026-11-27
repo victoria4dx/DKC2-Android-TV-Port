@@ -38,10 +38,10 @@ enum class AspectOption(val label: String, val index: Int, val ratio: Float) {
  * Só faz sentido quando a proporção não é a nativa 4:3.
  */
 enum class EdgeOption(val label: String, val index: Int, val description: String) {
-    REFLECT("Espelhar", 0, "A faixa espelha o terreno autoral mais próximo"),
-    BARS("Barras", 1, "A faixa fica preta (moldura visível menor)"),
-    SHIFT("Deslocar", 2, "A visão é mantida dentro do nível autoral"),
-    GLIDE("Deslizar", 3, "Deslocamento liberado gradualmente (padrão)");
+    REFLECT("Mirror", 0, "The margin mirrors the nearest authored terrain"),
+    BARS("Bars", 1, "The margin stays black (smaller visible frame)"),
+    SHIFT("Shift", 2, "The view is kept inside the authored level"),
+    GLIDE("Glide", 3, "Shift released gradually (default)");
 
     companion object {
         fun fromIndex(index: Int): EdgeOption =
@@ -51,10 +51,10 @@ enum class EdgeOption(val label: String, val index: Int, val description: String
 
 /** Modelo de vídeo aplicado por LUT de cor no apresentador (desktop_filter.c). */
 enum class ScreenFilterOption(val label: String, val index: Int, val description: String) {
-    RAW("Bruto", 0, "Sem filtro — cores direto do framebuffer"),
-    CRT("CRT", 1, "Cores ajustadas para um tubo (LUT de vídeo)"),
-    COMPOSITE("Composite", 2, "Cores ajustadas para sinal composto (LUT)"),
-    TRINITRON("Trinitron", 3, "Cores ajustadas para CRT Trinitron (LUT)");
+    RAW("Raw", 0, "No filter — colors straight from the framebuffer"),
+    CRT("CRT", 1, "Colors tuned for a CRT tube (video LUT)"),
+    COMPOSITE("Composite", 2, "Colors tuned for a composite signal (LUT)"),
+    TRINITRON("Trinitron", 3, "Colors tuned for a Trinitron CRT (LUT)");
 
     companion object {
         fun fromIndex(index: Int): ScreenFilterOption =
@@ -69,9 +69,9 @@ enum class ScreenFilterOption(val label: String, val index: Int, val description
  * repositório grava os dois de forma consistente.
  */
 enum class UpscalerOption(val label: String, val index: Int, val description: String) {
-    NEAREST("Nearest", 0, "Pixels nítidos, sem interpolação"),
-    BILINEAR("Bilinear", 1, "Interpolação linear suave"),
-    RECONSTRUCT("Reconstruct", 2, "Experimental: reconstrói a imagem do dither");
+    NEAREST("Nearest", 0, "Sharp pixels, no interpolation"),
+    BILINEAR("Bilinear", 1, "Smooth linear interpolation"),
+    RECONSTRUCT("Reconstruct", 2, "Experimental: rebuilds the image from the dither");
 
     companion object {
         fun fromIndex(index: Int): UpscalerOption =

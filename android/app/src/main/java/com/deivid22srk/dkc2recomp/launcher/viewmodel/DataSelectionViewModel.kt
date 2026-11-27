@@ -189,7 +189,7 @@ class DataSelectionViewModel(application: Application) : AndroidViewModel(applic
                     // Demo sem motor acoplado: mostra o contrato recebido.
                     Toast.makeText(
                         getApplication(),
-                        "Motor do port receberia: ${phase.fileName}",
+                        "Starting: ${phase.fileName}",
                         Toast.LENGTH_LONG
                     ).show()
                 }
@@ -197,7 +197,7 @@ class DataSelectionViewModel(application: Application) : AndroidViewModel(applic
     }
 
     private fun stagedDisplayName(): String =
-        prefs.getString(KEY_STAGED_NAME, null) ?: "rom.sfc (verificada)"
+        prefs.getString(KEY_STAGED_NAME, null) ?: "rom.sfc (verified)"
 
     private companion object {
         const val PREFS_NAME = "port_screen_prefs"

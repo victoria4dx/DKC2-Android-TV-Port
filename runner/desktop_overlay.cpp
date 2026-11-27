@@ -260,6 +260,15 @@ extern "C" bool Dkc2DesktopOverlayInitSdl(Dkc2DesktopOverlay *overlay,
     if (ImGui::GetCurrentContext()) ImGui::DestroyContext();
     return false;
   }
+#if defined(__ANDROID__)
+  /* The host already feeds ImGui navigation from player 1's pad every frame
+   * (Dkc2DesktopOverlaySetGamepad). The SDL backend's AutoFirst mode would
+   * also open SDL device 0, which on Android TV is the remote
+   * ("virtual-remote"): its all-released state then fights ours, toggling
+   * the D-pad press/release every frame so one press skips several items.
+   * Manual mode with no pads leaves the host's feed as the only source. */
+  ImGui_ImplSDL2_SetGamepadMode(ImGui_ImplSDL2_GamepadMode_Manual, nullptr, 0);
+#endif
   overlay->platform = kDkc2OverlayPlatformSdl;
   overlay->window = window;
   overlay->initialized = true;
@@ -565,7 +574,7 @@ static void DrawMainPage(Dkc2DesktopOverlay *overlay) {
   if (ImGui::Button("Resume Game", ImVec2(240.0f, 48.0f)))
     Dkc2DesktopOverlayModelRequest(
         &overlay->model, kDkc2OverlayActionResume);
-  if (ImGui::Button("Quit to Desktop", ImVec2(240.0f, 42.0f)))
+  if (ImGui::Button("Quit Game", ImVec2(240.0f, 42.0f)))
     Dkc2DesktopOverlayModelRequest(
         &overlay->model, kDkc2OverlayActionQuit);
 }
@@ -720,7 +729,12 @@ static void DrawSettingsPage(Dkc2DesktopOverlay *overlay) {
   ImGui::Spacing();
   ImGui::TextUnformatted("Hotkeys");
   ImGui::Separator();
+#ifdef __ANDROID__
+  ImGui::BulletText("Pause menu: L+R (also Start+Select)");
+  ImGui::BulletText("Load state: L3   Save state: R3 (selected slot)");
+#else
   ImGui::BulletText("Overlay: Escape (controller: Guide or Start+Back)");
+#endif
   ImGui::BulletText("Performance log: F");
   ImGui::BulletText(
       "Gameplay and Assist bindings: configurable in Controls");
@@ -963,8 +977,13 @@ static void DrawControlsPage(Dkc2DesktopOverlay *overlay) {
       ImGui::TextWrapped(
           "These support shortcuts remain fixed so the pause menu and "
           "diagnostics cannot become unreachable:");
+#ifdef __ANDROID__
+      ImGui::BulletText("Open / close pause menu: L+R (also Start+Select)");
+      ImGui::BulletText("Load state: L3 / Save state: R3 (selected slot)");
+#else
       ImGui::BulletText(
           "Open / close pause menu: Escape; controller Guide or Start+Back");
+#endif
       ImGui::BulletText("Performance metrics log: F");
       ImGui::Spacing();
       ImGui::TextWrapped(
@@ -1001,6 +1020,12 @@ extern "C" void Dkc2DesktopOverlayRenderOpenGl(
   ImGui_ImplOpenGL3_NewFrame();
   if (overlay->platform == kDkc2OverlayPlatformSdl) {
     ImGui_ImplSDL2_NewFrame();
+#if defined(__ANDROID__)
+    /* Manual gamepad mode (see InitSdl) makes the backend clear HasGamepad
+     * every frame, and ImGui ignores gamepad navigation without it. The
+     * host's own feed is the gamepad here, so declare it. */
+    ImGui::GetIO().BackendFlags |= ImGuiBackendFlags_HasGamepad;
+#endif
     ImGui::NewFrame();
   } else {
     ImGuiIO &io = ImGui::GetIO();

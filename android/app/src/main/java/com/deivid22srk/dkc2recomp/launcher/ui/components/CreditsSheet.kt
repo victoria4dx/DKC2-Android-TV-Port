@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.focus.focusRequester
 import com.deivid22srk.dkc2recomp.R
 import com.deivid22srk.dkc2recomp.launcher.config.PortBranding
 import com.deivid22srk.dkc2recomp.launcher.config.PortLink
@@ -72,6 +73,7 @@ fun CreditsButton(
                 translationY = (1f - entrance.value) * 24f
             }
             .heightIn(min = 48.dp)
+            .focusHighlight(RoundedCornerShape(50))
             .clip(RoundedCornerShape(50))
             .background(Color.White.copy(alpha = 0.07f))
             .border(1.dp, config.accent.copy(alpha = 0.35f), RoundedCornerShape(50))
@@ -174,9 +176,14 @@ fun CreditsDialog(onDismiss: () -> Unit) {
                 )
 
                 Spacer(Modifier.size(6.dp))
+                val closeFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+                RequestInitialFocus(closeFocus)
                 TextButton(
                     onClick = onDismiss,
-                    modifier = Modifier.align(Alignment.End)
+                    modifier = Modifier
+                        .align(Alignment.End)
+                        .focusRequester(closeFocus)
+                        .focusHighlight(RoundedCornerShape(50))
                 ) {
                     Text(
                         text = config.labelClose,
@@ -197,6 +204,7 @@ private fun LinkRow(link: PortLink, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
+            .focusHighlight(RoundedCornerShape(14.dp))
             .clip(RoundedCornerShape(14.dp))
             .background(Color.White.copy(alpha = 0.05f))
             .clickable(
@@ -257,6 +265,6 @@ internal fun openInBrowser(context: Context, url: String) {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         )
     } catch (_: Exception) {
-        Toast.makeText(context, "Nenhum navegador encontrado", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, "No web browser found", Toast.LENGTH_SHORT).show()
     }
 }

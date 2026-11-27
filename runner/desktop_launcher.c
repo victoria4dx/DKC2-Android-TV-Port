@@ -97,8 +97,14 @@ void Dkc2LauncherSettingsDefault(RecompLauncherCSettings *settings) {
   settings->enable_audio = 1;
   settings->audio_freq = kDkc2AudioRate;
   settings->volume = 100;
+#ifdef __ANDROID__
+  /* Controller build: player 1 = first gamepad, player 2 = second. */
+  settings->player_src[0] = 2;
+  settings->player_src[1] = 2;
+#else
   settings->player_src[0] = 1;
   settings->player_src[1] = 2;
+#endif
   settings->deadzone[0] = 24;
   settings->deadzone[1] = 24;
   settings->assist_tools = 0;
@@ -231,6 +237,13 @@ void Dkc2LauncherSettingsLoad(RecompLauncherCSettings *settings) {
                kDkc2VideoAspectCount - 1);
   settings->widescreen =
       settings->aspect_index != kDkc2VideoAspectNative;
+#ifdef __ANDROID__
+  /* Older installs saved Player1Source=keyboard (the touch pad then fed
+   * player 2). There is no keyboard path here: always route both players
+   * to gamepads so the SN30 Pro drives player 1. */
+  settings->player_src[0] = 2;
+  settings->player_src[1] = 2;
+#endif
 }
 
 bool Dkc2LauncherSettingsSave(const RecompLauncherCSettings *settings) {

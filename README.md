@@ -1,3 +1,45 @@
+# DKC2 Android TV Port
+
+An Android TV edition of the DKC2Recomp Android port
+([deivid22srk/DKC2-Android-Port](https://github.com/deivid22srk/DKC2-Android-Port),
+based on [mstan/DKC2Recomp](https://github.com/mstan/DKC2Recomp)), built to be
+played from the couch with a Bluetooth game controller such as the 8BitDo
+SN30 Pro. **No game data is included**: you need your own North American v1.0
+ROM (SHA-256 `35421a9af9dd011b40b91f792192af9f99c93201d8d394026bdfb42cbf2d8633`).
+
+What this edition changes:
+
+- **Android TV app** — appears in the TV launcher's app row with a banner
+  (leanback launcher), no touchscreen required.
+- **Universal APK** — `arm64-v8a` and `armeabi-v7a` in one file, so it runs on
+  64-bit devices and on 32-bit-only TV boxes (e.g. onn 4K Pro).
+- **Controller only** — on-screen touch controls removed. The first real
+  gamepad is player 1 (TV remotes are never given a player slot), buttons are
+  read by position (SNES layout: bottom B, right A, left Y, top X), and the
+  pause menu is driven by player 1's pad.
+- **English launcher**, fully navigable with the D-pad (A = select,
+  B = back), with visible focus.
+- **Hotkeys in game**: `L+R` (or `Start+Select`) opens the pause menu,
+  `L3` loads state, `R3` saves state (selected slot), and **Quit Game** in
+  the pause menu closes the app and returns to the TV home screen.
+
+### Building the APK
+
+```sh
+git clone --recurse-submodules https://github.com/victoria4dx/DKC2-Android-TV-Port
+cd DKC2-Android-TV-Port
+python scripts/generate_snesrecomp.py --rom /private/path/dkc2.sfc   # private, never committed
+cd android
+./gradlew assembleRelease
+```
+
+Requirements: Android SDK 35, NDK 27.2.12479018, CMake 3.31.6 or newer, JDK 21.
+The APK is written to
+`android/app/build/outputs/apk/release/DKC2-Android-TV-Port_arm64-v8a_armeabi-v7a_v1.0.0.apk`.
+See `docs/PORT_ANDROID.md` for the underlying Android port.
+
+---
+
 # DKC2Recomp
 > This recompilation is a byproduct of developing
 > [snesrecomp](https://github.com/mstan/snesrecomp): the games are the proving
